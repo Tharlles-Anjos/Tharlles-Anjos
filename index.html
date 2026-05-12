@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgendaPro | Sistema de Agendamento</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <nav class="topbar" aria-label="Navegação principal">
+        <div class="brand">
+          <span class="brand__icon" aria-hidden="true">AP</span>
+          <div>
+            <strong>AgendaPro</strong>
+            <small>Gestão de horários</small>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <button class="button button--ghost" id="seedDataButton" type="button">Carregar exemplo</button>
+          <button class="button button--danger" id="clearDataButton" type="button">Limpar dados</button>
+        </div>
+      </nav>
+
+      <section class="hero__content">
+        <div>
+          <p class="eyebrow">Sistema completo de agendamento</p>
+          <h1>Organize atendimentos, clientes e disponibilidade em uma única agenda.</h1>
+          <p class="hero__text">
+            Cadastre compromissos, evite conflitos automaticamente, acompanhe indicadores do dia e filtre sua operação por status, profissional ou cliente.
+          </p>
+        </div>
+        <div class="hero__card" aria-label="Resumo rápido">
+          <span>Próximo atendimento</span>
+          <strong id="nextAppointment">Nenhum agendamento futuro</strong>
+          <small id="nextAppointmentDetail">Use o formulário para começar.</small>
+        </div>
+      </section>
+    </header>
+
+    <main class="container">
+      <section class="metrics" aria-label="Indicadores de agendamento">
+        <article class="metric-card">
+          <span>Hoje</span>
+          <strong id="metricToday">0</strong>
+          <small>agendamentos</small>
+        </article>
+        <article class="metric-card">
+          <span>Confirmados</span>
+          <strong id="metricConfirmed">0</strong>
+          <small>em aberto</small>
+        </article>
+        <article class="metric-card">
+          <span>Receita prevista</span>
+          <strong id="metricRevenue">R$ 0,00</strong>
+          <small>confirmados + pendentes</small>
+        </article>
+        <article class="metric-card">
+          <span>Taxa de presença</span>
+          <strong id="metricAttendance">0%</strong>
+          <small>concluídos vs. cancelados</small>
+        </article>
+      </section>
+
+      <section class="layout">
+        <form class="panel form" id="appointmentForm">
+          <div class="section-title">
+            <p class="eyebrow">Novo horário</p>
+            <h2 id="formTitle">Cadastrar agendamento</h2>
+          </div>
+
+          <input type="hidden" id="appointmentId" />
+
+          <label>
+            Cliente
+            <input id="clientName" name="clientName" autocomplete="name" placeholder="Ex.: Maria Oliveira" required />
+          </label>
+
+          <div class="grid-2">
+            <label>
+              Telefone
+              <input id="clientPhone" name="clientPhone" inputmode="tel" placeholder="(11) 99999-9999" required />
+            </label>
+            <label>
+              E-mail
+              <input id="clientEmail" name="clientEmail" type="email" placeholder="cliente@email.com" />
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              Serviço
+              <select id="service" name="service" required></select>
+            </label>
+            <label>
+              Profissional
+              <select id="professional" name="professional" required></select>
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              Data
+              <input id="date" name="date" type="date" required />
+            </label>
+            <label>
+              Horário
+              <input id="time" name="time" type="time" min="08:00" max="18:00" step="900" required />
+            </label>
+          </div>
+
+          <label>
+            Status
+            <select id="status" name="status" required>
+              <option value="pendente">Pendente</option>
+              <option value="confirmado">Confirmado</option>
+              <option value="concluido">Concluído</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </label>
+
+          <label>
+            Observações
+            <textarea id="notes" name="notes" rows="4" placeholder="Preferências, endereço, observações internas..."></textarea>
+          </label>
+
+          <div class="form__summary" id="serviceSummary">Selecione um serviço para ver duração e valor.</div>
+          <p class="message" id="formMessage" role="status" aria-live="polite"></p>
+
+          <div class="form__actions">
+            <button class="button" type="submit">Salvar agendamento</button>
+            <button class="button button--ghost" id="cancelEditButton" type="button" hidden>Cancelar edição</button>
+          </div>
+        </form>
+
+        <section class="panel schedule">
+          <div class="schedule__header">
+            <div class="section-title">
+              <p class="eyebrow">Agenda</p>
+              <h2>Atendimentos</h2>
+            </div>
+            <div class="schedule__tools">
+              <label class="search">
+                <span>Buscar</span>
+                <input id="searchInput" placeholder="Cliente, telefone ou serviço" />
+              </label>
+              <label>
+                Status
+                <select id="statusFilter">
+                  <option value="todos">Todos</option>
+                  <option value="pendente">Pendente</option>
+                  <option value="confirmado">Confirmado</option>
+                  <option value="concluido">Concluído</option>
+                  <option value="cancelado">Cancelado</option>
+                </select>
+              </label>
+              <label>
+                Profissional
+                <select id="professionalFilter">
+                  <option value="todos">Todos</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="timeline" id="appointmentsList" aria-live="polite"></div>
+          <div class="empty-state" id="emptyState" hidden>
+            <strong>Nenhum agendamento encontrado.</strong>
+            <span>Ajuste os filtros ou cadastre um novo horário.</span>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <template id="appointmentTemplate">
+      <article class="appointment-card">
+        <div class="appointment-card__time">
+          <strong data-field="date"></strong>
+          <span data-field="time"></span>
+        </div>
+        <div class="appointment-card__body">
+          <div class="appointment-card__topline">
+            <h3 data-field="clientName"></h3>
+            <span class="status-pill" data-field="status"></span>
+          </div>
+          <p data-field="service"></p>
+          <dl>
+            <div><dt>Profissional</dt><dd data-field="professional"></dd></div>
+            <div><dt>Contato</dt><dd data-field="contact"></dd></div>
+            <div><dt>Valor</dt><dd data-field="price"></dd></div>
+            <div><dt>Duração</dt><dd data-field="duration"></dd></div>
+          </dl>
+          <p class="notes" data-field="notes"></p>
+          <div class="appointment-card__actions">
+            <button class="button button--small" data-action="confirm" type="button">Confirmar</button>
+            <button class="button button--small button--ghost" data-action="complete" type="button">Concluir</button>
+            <button class="button button--small button--ghost" data-action="edit" type="button">Editar</button>
+            <button class="button button--small button--danger" data-action="cancel" type="button">Cancelar</button>
+            <button class="button button--small button--danger-outline" data-action="delete" type="button">Excluir</button>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <script src="scheduler.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
